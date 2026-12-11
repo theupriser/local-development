@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="packaging/icons/icon-256.png" alt="local-development logo" width="128">
+</p>
+
 # local-development
 
 A single app that sets up local HTTPS development on Linux, macOS and Windows: Traefik as the entry point, a trusted [mkcert](https://github.com/FiloSottile/mkcert) certificate, and dnsmasq for your development domains. Use it as a window or from the command line.
