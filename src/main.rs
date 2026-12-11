@@ -889,6 +889,9 @@ mod apply_tests {
     /// Save & apply on a directory without a stack must run the installer (dry-run here), not fail.
     #[test]
     fn apply_on_empty_dir_installs() {
+        if !crate::sys::exists("docker") {
+            return eprintln!("skipped: needs docker (not on the macOS CI runners)");
+        }
         let dir = std::env::temp_dir().join(format!("ti-apply-{}", std::process::id()));
         let mut o = parse_defaults();
         o.dir = dir.clone();
