@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Local Dev
+Comment=Local dev environment: Traefik, mkcert and name resolution
+Exec=local-development gui
+Icon=local-development
+Terminal=false
+Categories=Development;
+Keywords=traefik;docker;dnsmasq;mkcert;

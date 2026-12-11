@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the administrator steps of Local Development (certificate store, name resolution).
+# Started through pkexec, so polkit shows the message of local.local-development.policy.
+exec sh -c "$1"

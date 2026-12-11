@@ -1,0 +1,14 @@
+# Browsers are redirected from http to https.
+http:
+  routers:
+    https-redirect:
+      rule: "HostRegexp(`.+`)"
+      priority: 1
+      entryPoints: [http]
+      middlewares: [https-redirect]
+      service: noop@internal
+  middlewares:
+    https-redirect:
+      redirectScheme:
+        scheme: https
+        permanent: true

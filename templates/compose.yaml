@@ -1,0 +1,76 @@
+name: local-development
+
+services:
+    traefik:
+        image: "traefik:latest"
+        restart: unless-stopped
+        command:
+            - "--api=true"
+            - "--providers.docker=true"
+            - "--providers.docker.exposedbydefault=false"
+            - "--providers.file.directory=/dynamic"
+            - "--providers.file.watch=true"
+            - "--entrypoints.http.address=:80"
+            - "--entrypoints.https.address=:443"
+            # The redirect from http to https is a router in dynamic/redirect.yml.
+        ports:
+            - "80:80"
+            - "443:443"
+        volumes:
+            - "./certs:/certs:ro"
+            - "./dynamic:/dynamic:ro"
+            - "/var/run/docker.sock:/var/run/docker.sock:ro"
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=traefik"
+            - "traefik.http.routers.traefik.rule=Host(`traefik.{{DOMAIN}}`)"
+            - "traefik.http.routers.traefik.entrypoints=https"
+            - "traefik.http.routers.traefik.tls=true"
+            - "traefik.http.routers.traefik.service=api@internal"
+        # aliases = the hostnames of certs/domains.json, so containers reach other stacks through Traefik
+        networks:
+            traefik:
+                ipv4_address: {{TRAEFIK_IP}}
+                {{TRAEFIK_ALIASES}}
+
+    # Answers 127.0.0.1 for the dev domains. Used by the host (browser, CLI).
+    # Bound to 127.0.0.1 only, so it does not clash with the systemd-resolved stub on Linux.
+    dnsmasq:
+        image: "dockurr/dnsmasq:latest"
+        restart: unless-stopped
+        ports:
+            - "127.0.0.1:53:53/udp"
+            - "127.0.0.1:53:53/tcp"
+        volumes:
+            - "./dnsmasq.conf:/etc/dnsmasq.conf:ro"
+
+    #@dozzle-begin
+    # Container log viewer (optional): https://dozzle.{{DOMAIN}}
+    dozzle:
+        image: "amir20/dozzle:latest"
+        restart: unless-stopped
+        environment:
+            # attach to and open a shell in containers from the browser (fine: it only listens on localhost)
+            DOZZLE_ENABLE_SHELL: "true"
+            # start, stop and restart containers from the browser
+            DOZZLE_ENABLE_ACTIONS: "true"
+            #@dzfilter-begin
+            # only running containers (stopped ones are hidden too)
+            DOZZLE_FILTER: "status=running"
+            #@dzfilter-end
+        volumes:
+            - "/var/run/docker.sock:/var/run/docker.sock:ro"
+        labels:
+            - "traefik.enable=true"
+            - "traefik.docker.network=traefik"
+            - "traefik.http.routers.dozzle.rule=Host(`dozzle.{{DOMAIN}}`)"
+            - "traefik.http.routers.dozzle.entrypoints=https"
+            - "traefik.http.routers.dozzle.tls=true"
+            - "traefik.http.services.dozzle.loadbalancer.server.port=8080"
+        networks:
+            - traefik
+    #@dozzle-end
+
+networks:
+    traefik:
+        external: true

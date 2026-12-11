@@ -1,0 +1,26 @@
+# Packages the prebuilt binary (built by scripts/package.sh). Run through scripts/package.sh, not by hand.
+pkgname=local-development
+conflicts=('traefik-installer')
+replaces=('traefik-installer')
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Local Traefik + dnsmasq dev environment installer with a GUI'
+arch=('x86_64')
+license=('MIT')
+depends=('glibc' 'libxkbcommon' 'mesa' 'docker' 'docker-compose')
+optdepends=('mkcert: local CA (the installer installs it when missing)'
+            'nss: lets Firefox and Chrome trust the local CA'
+            'polkit: password prompt for host DNS changes'
+            'xdg-desktop-portal: folder picker dialog')
+options=('!strip')
+source=('local-development' 'local-development.desktop' 'local-development.png' 'README.md' 'local-development-admin' 'local.local-development.policy')
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+package() {
+  install -Dm755 local-development "$pkgdir/usr/bin/local-development"
+  install -Dm644 local-development.desktop "$pkgdir/usr/share/applications/local-development.desktop"
+  install -Dm644 local-development.png "$pkgdir/usr/share/icons/hicolor/256x256/apps/local-development.png"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/local-development/README.md"
+  install -Dm755 local-development-admin "$pkgdir/usr/libexec/local-development/admin-run"
+  install -Dm644 local.local-development.policy "$pkgdir/usr/share/polkit-1/actions/local.local-development.policy"
+}

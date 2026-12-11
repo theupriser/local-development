@@ -1,0 +1,27 @@
+[package]
+name = "local-development"
+version = "1.0.0"
+edition = "2024"
+description = "Local Traefik + dnsmasq dev environment installer with a GUI"
+license = "MIT"
+
+[dependencies]
+anyhow = "1.0.105"
+eframe = { version = "0.37.0", optional = true }
+image = { version = "0.25.10", default-features = false, features = ["png"], optional = true }
+rcgen = { version = "0.13", features = ["x509-parser"] }
+rfd = { version = "0.18.0", optional = true }
+serde_json = "1.0.154"
+time = "0.3.55"
+x509-parser = "0.16"
+
+[features]
+default = ["gui"]
+gui = ["dep:eframe", "dep:rfd", "dep:image"]
+
+# `cargo build --profile dist` makes the small, optimised binaries that go into the packages
+[profile.dist]
+inherits = "release"
+strip = true
+lto = true
+codegen-units = 1
