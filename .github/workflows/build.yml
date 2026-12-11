@@ -23,16 +23,59 @@ jobs:
           path: dist/*.dmg
           if-no-files-found: error
 
+  linux:
+    runs-on: ubuntu-22.04 # the oldest glibc on offer, so the binary also runs on older systems
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo test --locked
+      - run: cargo build --locked --profile dist
+      - run: |
+          install -Dm755 target/dist/local-development target-cross/x86_64-unknown-linux-gnu/dist/local-development
+          scripts/pack.sh deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: dist/*.deb
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-binary
+          path: target-cross/x86_64-unknown-linux-gnu/dist/local-development
+          if-no-files-found: error
+
+  pacman:
+    needs: linux
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-binary
+          path: target-cross/x86_64-unknown-linux-gnu/dist
+      - run: | # makepkg refuses to run as root
+          useradd -m builder
+          chown -R builder .
+          su builder -c "scripts/pack.sh pacman"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-pacman
+          path: dist/*.pkg.tar.zst
+          if-no-files-found: error
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: macos
+    needs: [macos, linux, pacman]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: macos-dmg
-      - run: gh release create "$GITHUB_REF_NAME" *.dmg --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+          pattern: "{macos-dmg,linux-deb,linux-pacman}"
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" *.dmg *.deb *.pkg.tar.zst --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
